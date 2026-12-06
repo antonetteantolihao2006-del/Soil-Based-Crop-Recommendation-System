@@ -70,3 +70,32 @@ ALTER TABLE soil_analyses ADD COLUMN IF NOT EXISTS potassium_method VARCHAR(100)
 ALTER TABLE soil_analyses ADD COLUMN IF NOT EXISTS nitrogen_unit VARCHAR(40) NULL;
 ALTER TABLE soil_analyses ADD COLUMN IF NOT EXISTS phosphorus_unit VARCHAR(40) NULL;
 ALTER TABLE soil_analyses ADD COLUMN IF NOT EXISTS potassium_unit VARCHAR(40) NULL;
+
+-- Separate fertilizer recommendations from soil suitability criteria.
+CREATE TABLE IF NOT EXISTS plant_fertilizer_recommendations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    plant_id INT NOT NULL,
+
+    nutrient ENUM('Nitrogen','Phosphorus','Potassium') NOT NULL,
+
+    min_rate DECIMAL(12,4) NULL,
+    max_rate DECIMAL(12,4) NULL,
+    rate_unit VARCHAR(40) NOT NULL,
+
+    application_timing TEXT NULL,
+    conditions TEXT NULL,
+    evidence_note TEXT NOT NULL,
+
+    source_id INT NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (plant_id)
+        REFERENCES plants(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (source_id)
+        REFERENCES research_sources(id),
+
+    INDEX idx_fertilizer_plant (plant_id, nutrient)
+);

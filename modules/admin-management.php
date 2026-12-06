@@ -8,6 +8,7 @@ require_role('Admin');
 $notice = '';
 $error = '';
 $editPlant = null;
+$editFertilizer = null;
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -141,6 +142,102 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $notice = 'Research-backed criterion saved.';
         }
 
+
+        // ADD OR UPDATE FERTILIZER RECOMMENDATION
+        if (in_array($action, ['fertilizer', 'update_fertilizer'], true)) {
+
+            $fertilizerId = (int)($_POST['fertilizer_id'] ?? 0);
+            $plantId = (int)($_POST['plant_id'] ?? 0);
+            $sourceId = (int)($_POST['source_id'] ?? 0);
+            $nutrient = $_POST['nutrient'] ?? '';
+
+            $minInput = trim($_POST['min_rate'] ?? '');
+            $maxInput = trim($_POST['max_rate'] ?? '');
+            $minRate = $minInput === '' ? null : $minInput;
+            $maxRate = $maxInput === '' ? null : $maxInput;
+
+            $rateUnit = trim($_POST['rate_unit'] ?? '');
+            $timing = trim($_POST['application_timing'] ?? '');
+            $conditions = trim($_POST['conditions'] ?? '');
+            $evidence = trim($_POST['evidence_note'] ?? '');
+
+            if ($action === 'update_fertilizer' && $fertilizerId <= 0) {
+                throw new Exception('Invalid fertilizer recommendation selected.');
+            }
+
+            if ($plantId <= 0 || $sourceId <= 0) {
+                throw new Exception('Select a valid plant and research source.');
+            }
+
+            if (!in_array($nutrient, ['Nitrogen', 'Phosphorus', 'Potassium'], true)) {
+                throw new Exception('Select a valid nutrient.');
+            }
+
+            if (
+                ($minRate !== null && !is_numeric($minRate)) ||
+                ($maxRate !== null && !is_numeric($maxRate))
+            ) {
+                throw new Exception('Enter valid numeric fertilizer rates.');
+            }
+
+            if (
+                ($minRate === null && $maxRate === null) ||
+                ($minRate !== null && $maxRate !== null && (float)$minRate > (float)$maxRate)
+            ) {
+                throw new Exception('Enter a valid fertilizer rate range.');
+            }
+
+            if ($rateUnit === '' || $evidence === '') {
+                throw new Exception('Rate unit and research evidence are required.');
+            }
+
+            if ($action === 'update_fertilizer') {
+                $stmt = $pdo->prepare(
+                    'UPDATE plant_fertilizer_recommendations
+                     SET plant_id = ?, nutrient = ?, min_rate = ?, max_rate = ?,
+                         rate_unit = ?, application_timing = ?, conditions = ?,
+                         evidence_note = ?, source_id = ?
+                     WHERE id = ?'
+                );
+                $stmt->execute([
+                    $plantId, $nutrient, $minRate, $maxRate, $rateUnit,
+                    $timing, $conditions, $evidence, $sourceId, $fertilizerId
+                ]);
+                header('Location: admin-management.php?fertilizer_updated=1#fertilizer-list');
+                exit;
+            }
+
+            $stmt = $pdo->prepare(
+                'INSERT INTO plant_fertilizer_recommendations
+                (plant_id, nutrient, min_rate, max_rate, rate_unit,
+                 application_timing, conditions, evidence_note, source_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $plantId, $nutrient, $minRate, $maxRate, $rateUnit,
+                $timing, $conditions, $evidence, $sourceId
+            ]);
+
+            header('Location: admin-management.php?fertilizer_saved=1#fertilizer-list');
+            exit;
+        }
+
+        // DELETE FERTILIZER RECOMMENDATION
+        if ($action === 'delete_fertilizer') {
+            $fertilizerId = (int)($_POST['fertilizer_id'] ?? 0);
+            if ($fertilizerId <= 0) {
+                throw new Exception('Invalid fertilizer recommendation selected.');
+            }
+
+            $stmt = $pdo->prepare(
+                'DELETE FROM plant_fertilizer_recommendations WHERE id = ?'
+            );
+            $stmt->execute([$fertilizerId]);
+
+            header('Location: admin-management.php?fertilizer_deleted=1#fertilizer-list');
+            exit;
+        }
+
         // TOGGLE PLANT STATUS
         if ($action === 'toggle') {
 
@@ -176,6 +273,18 @@ if (isset($_GET['plant_status'])) {
     $notice = 'Plant status updated successfully.';
 }
 
+if (isset($_GET['fertilizer_saved'])) {
+    $notice = 'Fertilizer recommendation saved successfully.';
+}
+
+if (isset($_GET['fertilizer_updated'])) {
+    $notice = 'Fertilizer recommendation updated successfully.';
+}
+
+if (isset($_GET['fertilizer_deleted'])) {
+    $notice = 'Fertilizer recommendation deleted successfully.';
+}
+
 // Get plant selected for editing
 if (isset($_GET['edit'])) {
 
@@ -193,6 +302,20 @@ if (isset($_GET['edit'])) {
     }
 }
 
+// Get fertilizer recommendation selected for editing
+if (isset($_GET['edit_fertilizer'])) {
+    $editFertilizerId = (int)$_GET['edit_fertilizer'];
+    $stmt = $pdo->prepare(
+        'SELECT * FROM plant_fertilizer_recommendations WHERE id = ? LIMIT 1'
+    );
+    $stmt->execute([$editFertilizerId]);
+    $editFertilizer = $stmt->fetch();
+
+    if (!$editFertilizer) {
+        $error = 'Fertilizer recommendation not found.';
+    }
+}
+
 // Get plants and criteria counts
 $plants = $pdo->query(
     'SELECT p.*, COUNT(pc.id) AS criteria_count
@@ -205,6 +328,16 @@ $plants = $pdo->query(
 // Get research sources
 $sources = $pdo->query(
     'SELECT * FROM research_sources ORDER BY created_at DESC'
+)->fetchAll();
+
+
+// Get saved fertilizer recommendations
+$fertilizerRecommendations = $pdo->query(
+    'SELECT fr.*, p.name AS plant_name, rs.title AS source_title
+     FROM plant_fertilizer_recommendations fr
+     INNER JOIN plants p ON p.id = fr.plant_id
+     INNER JOIN research_sources rs ON rs.id = fr.source_id
+     ORDER BY p.name, fr.nutrient'
 )->fetchAll();
 
 $pageTitle = 'Admin Management';
@@ -538,6 +671,168 @@ require __DIR__ . '/../includes/header.php';
         is not a soil-test suitability threshold. Only enter criteria
         supported by the cited source.
     </p>
+
+</div>
+
+
+<!-- FERTILIZER RECOMMENDATIONS -->
+
+<?php
+$fertilizerPlants = $pdo->query(
+    "SELECT id, name, plant_type FROM plants
+     WHERE is_active = 1
+     ORDER BY name"
+)->fetchAll();
+?>
+
+<div class="panel" id="fertilizer">
+
+    <h3><?= $editFertilizer ? 'Edit Fertilizer Recommendation' : '4. Add Fertilizer Recommendation' ?></h3>
+
+    <form method="post" class="data-form">
+
+        <input type="hidden" name="action" value="<?= $editFertilizer ? 'update_fertilizer' : 'fertilizer' ?>">
+        <?php if ($editFertilizer): ?>
+            <input type="hidden" name="fertilizer_id" value="<?= (int)$editFertilizer['id'] ?>">
+        <?php endif; ?>
+
+        <label>
+            Crop / Plant
+            <select name="plant_id" required>
+                <option value="">Select Crop or Tree</option>
+                <?php foreach ($fertilizerPlants as $p): ?>
+                    <option value="<?= (int)$p['id'] ?>" <?= $editFertilizer && (int)$editFertilizer['plant_id'] === (int)$p['id'] ? 'selected' : '' ?>>
+                        <?= e($p['name'] . ' (' . $p['plant_type'] . ')') ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <label>
+            Nutrient
+            <select name="nutrient" required>
+                <?php foreach (['Nitrogen', 'Phosphorus', 'Potassium'] as $nutrientOption): ?>
+                    <option value="<?= e($nutrientOption) ?>" <?= $editFertilizer && $editFertilizer['nutrient'] === $nutrientOption ? 'selected' : '' ?>>
+                        <?= e($nutrientOption) ?> (<?= $nutrientOption === 'Nitrogen' ? 'N' : ($nutrientOption === 'Phosphorus' ? 'P' : 'K') ?>)
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <label>
+            Minimum Application Rate
+            <input type="number" step="0.0001" name="min_rate" value="<?= e((string)($editFertilizer['min_rate'] ?? '')) ?>">
+        </label>
+
+        <label>
+            Maximum Application Rate
+            <input type="number" step="0.0001" name="max_rate" value="<?= e((string)($editFertilizer['max_rate'] ?? '')) ?>">
+        </label>
+
+        <label>
+            Rate Unit
+            <input name="rate_unit" placeholder="e.g. kg/ha" required value="<?= e($editFertilizer['rate_unit'] ?? '') ?>">
+        </label>
+
+        <label class="full-width">
+            Application Timing
+            <textarea name="application_timing"><?= e($editFertilizer['application_timing'] ?? '') ?></textarea>
+        </label>
+
+        <label class="full-width">
+            Conditions / Instructions
+            <textarea name="conditions"><?= e($editFertilizer['conditions'] ?? '') ?></textarea>
+        </label>
+
+        <label>
+            Research Source
+            <select name="source_id" required>
+                <option value="">Select Source</option>
+                <?php foreach ($sources as $s): ?>
+                    <option value="<?= (int)$s['id'] ?>" <?= $editFertilizer && (int)$editFertilizer['source_id'] === (int)$s['id'] ? 'selected' : '' ?>>
+                        <?= e($s['title']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+
+        <label class="full-width">
+            Research Evidence / Notes
+            <textarea name="evidence_note" required><?= e($editFertilizer['evidence_note'] ?? '') ?></textarea>
+        </label>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">
+                <?= $editFertilizer ? 'Update Fertilizer Recommendation' : 'Save Fertilizer Recommendation' ?>
+            </button>
+            <?php if ($editFertilizer): ?>
+                <a class="btn btn-secondary" href="admin-management.php#fertilizer-list">Cancel Edit</a>
+            <?php endif; ?>
+        </div>
+
+    </form>
+
+    <p class="form-hint">
+        Enter only fertilizer application rates explicitly supported
+        by the selected research source. These are research-based application
+        references, not soil-test suitability thresholds or automatic prescriptions.
+    </p>
+
+</div>
+
+
+<div class="panel" id="fertilizer-list">
+
+    <h3>Saved Fertilizer Recommendations</h3>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Crop</th>
+                    <th>Nutrient</th>
+                    <th>Application Rate</th>
+                    <th>Unit</th>
+                    <th>Timing</th>
+                    <th>Research Source</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php foreach ($fertilizerRecommendations as $fr): ?>
+                    <tr>
+                        <td><?= e($fr['plant_name']) ?></td>
+                        <td><?= e($fr['nutrient']) ?></td>
+                        <td>
+                            <?= e($fr['min_rate'] ?? '—') ?>
+                            –
+                            <?= e($fr['max_rate'] ?? '—') ?>
+                        </td>
+                        <td><?= e($fr['rate_unit']) ?></td>
+                        <td><?= e($fr['application_timing'] ?: '—') ?></td>
+                        <td><?= e($fr['source_title']) ?></td>
+                        <td>
+                            <div class="form-actions">
+                                <a class="btn btn-secondary" href="admin-management.php?edit_fertilizer=<?= (int)$fr['id'] ?>#fertilizer">Edit</a>
+                                <form method="post" onsubmit="return confirm('Delete this fertilizer recommendation?');">
+                                    <input type="hidden" name="action" value="delete_fertilizer">
+                                    <input type="hidden" name="fertilizer_id" value="<?= (int)$fr['id'] ?>">
+                                    <button class="btn btn-secondary" type="submit">Delete</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+
+                <?php if (empty($fertilizerRecommendations)): ?>
+                    <tr>
+                        <td colspan="7">No fertilizer recommendations added yet.</td>
+                    </tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 
 </div>
 
