@@ -1,9 +1,12 @@
+
 <?php
 require_once __DIR__ . '/auth.php';
 
 $pageTitle = $pageTitle ?? 'Farm Decision Support';
 $activePage = $activePage ?? '';
 $isAdmin = current_user_role() === 'Admin';
+
+$baseUrl = '/Soil-Based-Crop-Recommendation-System';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -11,7 +14,7 @@ $isAdmin = current_user_role() === 'Admin';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle) ?> | Soil-Based Farm System</title>
-    <link rel="stylesheet" href="/soil-farm-main/assets/css/style.css">
+    <link rel="stylesheet" href="<?= $baseUrl ?>/assets/css/style.css">
 </head>
 <body>
 <div class="app-shell">
@@ -33,63 +36,63 @@ $isAdmin = current_user_role() === 'Admin';
             <?php if ($isAdmin): ?>
 
                 <a class="<?= $activePage === 'dashboard' ? 'active' : '' ?>"
-                   href="/soil-farm-main/admin-dashboard.php">
+                   href="<?= $baseUrl ?>/admin-dashboard.php">
                     ▦ <span>Dashboard</span>
                 </a>
 
                 <div class="nav-label nav-spaced">ADMINISTRATION</div>
 
-                <a href="/soil-farm-main/modules/admin-management.php#plants">
+                <a href="<?= $baseUrl ?>/modules/admin-management.php#plants">
                     🌿 <span>Plant Management</span>
                 </a>
 
-                <a href="/soil-farm-main/modules/admin-management.php#sources">
+                <a href="<?= $baseUrl ?>/modules/admin-management.php#sources">
                     📚 <span>Research Sources</span>
                 </a>
 
-                <a href="/soil-farm-main/modules/admin-management.php#criteria">
+                <a href="<?= $baseUrl ?>/modules/admin-management.php#criteria">
                     🧪 <span>Plant Soil Criteria</span>
                 </a>
 
                 <a class="<?= $activePage === 'users' ? 'active' : '' ?>"
-                   href="/soil-farm-main/modules/user-management.php">
+                   href="<?= $baseUrl ?>/modules/user-management.php">
                     👥 <span>User Management</span>
                 </a>
 
             <?php else: ?>
 
                 <a class="<?= $activePage === 'dashboard' ? 'active' : '' ?>"
-                   href="/soil-farm-main/dashboard.php">
+                   href="<?= $baseUrl ?>/dashboard.php">
                     ▦ <span>Dashboard</span>
                 </a>
 
                 <a class="<?= $activePage === 'soil-input' ? 'active' : '' ?>"
-                   href="/soil-farm-main/modules/soil-input.php">
+                   href="<?= $baseUrl ?>/modules/soil-input.php">
                     ＋ <span>Soil Data Input</span>
                 </a>
 
                 <a class="<?= $activePage === 'soil-analysis' ? 'active' : '' ?>"
-                   href="/soil-farm-main/modules/soil-analysis.php">
+                   href="<?= $baseUrl ?>/modules/soil-analysis.php">
                     ◉ <span>Soil Analysis</span>
                 </a>
 
                 <a class="<?= $activePage === 'recommendation' ? 'active' : '' ?>"
-                   href="/soil-farm-main/modules/recommendation.php">
+                   href="<?= $baseUrl ?>/modules/recommendation.php">
                     ❀ <span>Crop & Tree Recommendation</span>
                 </a>
 
                 <a class="<?= $activePage === 'decision-support' ? 'active' : '' ?>"
-                   href="/soil-farm-main/modules/decision-support.php">
+                   href="<?= $baseUrl ?>/modules/decision-support.php">
                     ⌁ <span>Decision Support</span>
                 </a>
 
                 <div class="nav-label nav-spaced">RECORDS</div>
 
-                <a href="/soil-farm-main/modules/reports.php">
+                <a href="<?= $baseUrl ?>/modules/reports.php">
                     ▤ <span>Reports</span>
                 </a>
 
-                <a href="/soil-farm-main/modules/history.php">
+                <a href="<?= $baseUrl ?>/modules/history.php">
                     ◷ <span>Analysis History</span>
                 </a>
 
@@ -110,7 +113,7 @@ $isAdmin = current_user_role() === 'Admin';
                 </div>
             </div>
 
-            <a class="logout-link" href="/soil-farm-main/logout.php">
+            <a class="logout-link" href="<?= $baseUrl ?>/logout.php">
                 Log out
             </a>
 

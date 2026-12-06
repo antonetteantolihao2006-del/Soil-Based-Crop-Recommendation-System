@@ -243,10 +243,10 @@ require __DIR__ . '/../includes/header.php';
         <p class="muted">Manage your Farmer accounts below.</p>
     </div>
 
-    <a href="/soil-farm-main/create-farmer.php"
-       class="btn btn-primary">
-        + Create Farmer Account
-    </a>
+    <a href="/Soil-Based-Crop-Recommendation-System/create-farmer.php"
+   class="btn btn-primary">
+    + Create Farmer Account
+</a>
 </div>
 
 <div class="panel">

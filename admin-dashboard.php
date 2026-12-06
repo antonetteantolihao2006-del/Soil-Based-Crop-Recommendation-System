@@ -92,25 +92,25 @@ require __DIR__ . '/includes/header.php';
 <div class="admin-grid">
 
     <a class="admin-tile"
-       href="/soil-farm-main/modules/admin-management.php#plants">
+       href="/Soil-Based-Crop-Recommendation-System/modules/admin-management.php#plants"
         <strong>🌿 Plant Management</strong>
         <small>Add and manage crop and tree profiles.</small>
     </a>
 
     <a class="admin-tile"
-       href="/soil-farm-main/modules/admin-management.php#sources">
+       href="/Soil-Based-Crop-Recommendation-System/modules/admin-management.php#sources"
         <strong>📚 Research Sources</strong>
         <small>Manage research publications and references.</small>
     </a>
 
     <a class="admin-tile"
-       href="/soil-farm-main/modules/admin-management.php#criteria">
+       href="/Soil-Based-Crop-Recommendation-System/modules/admin-management.php#criteria"
         <strong>🧪 Plant Soil Criteria</strong>
         <small>Manage research-based soil requirements.</small>
     </a>
 
     <a class="admin-tile"
-       href="/soil-farm-main/modules/user-management.php">
+       href="/Soil-Based-Crop-Recommendation-System/modules/user-management.php"
         <strong>👥 User Management</strong>
         <small>View and create Farmer accounts.</small>
     </a>

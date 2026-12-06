@@ -23,9 +23,9 @@ This repository is the **main branch foundation** for the project. It provides t
 4. Select **Import**, choose `database/schema.sql`, and import it. The script creates the `soil_farm_system` database and starter tables.
 5. Check `config/database.php`. It is configured for host `127.0.0.1`, MySQL port `3307`, user `root`, and an empty password to match the earlier local setup. Change these if your XAMPP settings differ.
 6. Import `database/upgrade.sql` after the original `database/schema.sql` so the new testing-method and research-reference tables are added without deleting existing soil records.
-7. Visit `http://localhost/soil-farm-main/setup-admin.php`.
+7. Visit `http://localhost/Soil-Based-Crop-Recommendation-System/setup-admin.php`.
 8. Create the first administrator account (use a strong password).
-9. Visit `http://localhost/soil-farm-main/` and sign in.
+9. Visit `http://localhost/Soil-Based-Crop-Recommendation-System/` and sign in.
 
 ## Current working foundation
 - Login and logout with PHP sessions

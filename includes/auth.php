@@ -1,8 +1,11 @@
 
 <?php
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+
+require_once __DIR__ . '/../config/database.php';
 
 function is_logged_in(): bool {
     return isset($_SESSION['user_id']);
@@ -11,12 +14,9 @@ function is_logged_in(): bool {
 function require_login(): void {
 
     if (!is_logged_in()) {
-        header('Location: /soil-farm-main/login.php');
+        header('Location: /Soil-Based-Crop-Recommendation-System/login.php');
         exit;
     }
-
-    // Connect to the database if it has not been loaded yet.
-    require_once __DIR__ . '/../config/database.php';
 
     global $pdo;
 
@@ -30,7 +30,6 @@ function require_login(): void {
     $stmt->execute([(int)$_SESSION['user_id']]);
     $user = $stmt->fetch();
 
-    // Reject deleted or deactivated accounts.
     if (!$user || (int)$user['is_active'] !== 1) {
 
         $_SESSION = [
@@ -39,11 +38,10 @@ function require_login(): void {
 
         session_regenerate_id(true);
 
-        header('Location: /soil-farm-main/login.php');
+        header('Location: /Soil-Based-Crop-Recommendation-System/login.php');
         exit;
     }
 
-    // Refresh session information from the database.
     $_SESSION['full_name'] = $user['full_name'];
     $_SESSION['role'] = $user['role'];
 }
