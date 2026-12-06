@@ -1,16 +1,58 @@
+
 <?php
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+
+require_once __DIR__ . '/../config/database.php';
 
 function is_logged_in(): bool {
     return isset($_SESSION['user_id']);
 }
 
 function require_login(): void {
+
     if (!is_logged_in()) {
-        header('Location: login.php');
+        header('Location: /Soil-Based-Crop-Recommendation-System/login.php');
         exit;
+    }
+
+    global $pdo;
+
+    $stmt = $pdo->prepare(
+        "SELECT id, full_name, role, is_active
+         FROM users
+         WHERE id = ?
+         LIMIT 1"
+    );
+
+    $stmt->execute([(int)$_SESSION['user_id']]);
+    $user = $stmt->fetch();
+
+    if (!$user || (int)$user['is_active'] !== 1) {
+
+        $_SESSION = [
+            'auth_error' => 'Your account is inactive or unavailable. Please contact the administrator.'
+        ];
+
+        session_regenerate_id(true);
+
+        header('Location: /Soil-Based-Crop-Recommendation-System/login.php');
+        exit;
+    }
+
+    $_SESSION['full_name'] = $user['full_name'];
+    $_SESSION['role'] = $user['role'];
+}
+
+function require_role(string $requiredRole): void {
+
+    require_login();
+
+    if (current_user_role() !== $requiredRole) {
+        http_response_code(403);
+        exit('Access denied. You do not have permission to view this page.');
     }
 }
 

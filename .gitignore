@@ -1,2 +1,6 @@
 .idea/
 setup-admin.php
+
+.env
+.env.*
+!.env.example
